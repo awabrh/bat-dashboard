@@ -51,6 +51,9 @@ export function ForgotPasswordForm({
           <CardHeader>
             <CardTitle className="text-2xl">Check Your Email</CardTitle>
             <CardDescription>Password reset instructions sent</CardDescription>
+            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
+              تم إرسال تعليمات إعادة تعيين كلمة المرور.
+            </p>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
@@ -67,6 +70,9 @@ export function ForgotPasswordForm({
               Type in your email and we&apos;ll send you a link to reset your
               password
             </CardDescription>
+            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
+              أدخل بريدك الإلكتروني لإرسال رابط إعادة التعيين.
+            </p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleForgotPassword}>

@@ -44,7 +44,7 @@ export function SignUpForm({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
+          emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       });
       if (error) throw error;
@@ -62,6 +62,9 @@ export function SignUpForm({
         <CardHeader>
           <CardTitle className="text-2xl">Sign up</CardTitle>
           <CardDescription>Create a new account</CardDescription>
+          <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
+            أنشئ حسابًا جديدًا للمتابعة.
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignUp}>

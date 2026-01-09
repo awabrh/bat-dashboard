@@ -6,15 +6,23 @@ import { LogoutButton } from "./logout-button";
 export async function AuthButton() {
   const supabase = await createClient();
 
-  // You can also use getUser() which will be slower.
-  const { data } = await supabase.auth.getClaims();
-
-  const user = data?.claims;
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
 
   return user ? (
-    <div className="flex items-center gap-4">
-      Hey, {user.email}!
-      <LogoutButton />
+    <div className="flex items-center gap-3">
+      <div className="hidden sm:flex flex-col leading-tight">
+        <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          Signed in
+        </span>
+        <span className="text-sm font-semibold">
+          {user.email ?? "Authenticated user"}
+        </span>
+      </div>
+      <Button asChild size="sm" variant="outline">
+        <Link href="/dashboard">Dashboard</Link>
+      </Button>
+      <LogoutButton size="sm" variant="ghost" />
     </div>
   ) : (
     <div className="flex gap-2">

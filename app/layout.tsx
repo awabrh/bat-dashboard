@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Cairo, Changa } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
@@ -9,14 +9,23 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: "Hadaf Incentive Program | BAT Dashboard",
+  description:
+    "Mobile-first sales tracking and targets for BAT field operations in Riyadh.",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const cairo = Cairo({
+  variable: "--font-sans",
   display: "swap",
-  subsets: ["latin"],
+  subsets: ["latin", "arabic"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const changa = Changa({
+  variable: "--font-display",
+  display: "swap",
+  subsets: ["latin", "arabic"],
+  weight: ["500", "600", "700"],
 });
 
 export default function RootLayout({
@@ -26,7 +35,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body
+        className={`${cairo.variable} ${changa.variable} font-sans antialiased`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
