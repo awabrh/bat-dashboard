@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+const logSupabaseError = (context: string, error: unknown) => {
+  if (!error) return;
+  console.error(`[supabase] ${context}`, error);
+};
+
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    logSupabaseError("auth.getUser", authError);
+  }
 
   if (!authData.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,16 +32,19 @@ export async function POST(request: Request) {
       user_id: authData.user.id,
       name: body.name,
       sap_code: body.sapCode,
-      representative_name: body.representativeName ?? null,
-      representative_phone: body.representativePhone ?? null,
+      rep_name: body.representativeName ?? null,
+      rep_phone: body.representativePhone ?? null,
       is_active: body.isActive ?? true,
     })
     .select(
-      "id, name, sap_code, representative_name, representative_phone, is_active",
+      "id, name, sap_code, rep_name, rep_phone, is_active",
     )
     .single();
 
   if (customerError || !customer) {
+    if (customerError) {
+      logSupabaseError("customers.insert", customerError);
+    }
     return NextResponse.json(
       { error: "Unable to create customer." },
       { status: 500 },
@@ -47,17 +59,23 @@ export async function POST(request: Request) {
 
   if (scheduleDays.length > 0) {
     const { error: scheduleError } = await supabase
-      .from("customer_visit_schedule")
+      .from("customer_visit_days")
       .insert(
-        scheduleDays.map((weekday: number) => ({
-          user_id: authData.user.id,
+        scheduleDays.map((dayOfWeek: number) => ({
           customer_id: customer.id,
-          weekday,
+          day_of_week: dayOfWeek,
         })),
       );
 
     if (scheduleError) {
-      await supabase.from("customers").delete().eq("id", customer.id);
+      logSupabaseError("customer_visit_days.insert", scheduleError);
+      const { error: rollbackError } = await supabase
+        .from("customers")
+        .delete()
+        .eq("id", customer.id);
+      if (rollbackError) {
+        logSupabaseError("customers.delete.rollback", rollbackError);
+      }
       return NextResponse.json(
         { error: "Unable to save customer schedule." },
         { status: 500 },
@@ -70,8 +88,8 @@ export async function POST(request: Request) {
       id: customer.id,
       name: customer.name,
       sapCode: customer.sap_code,
-      representativeName: customer.representative_name,
-      representativePhone: customer.representative_phone,
+      representativeName: customer.rep_name,
+      representativePhone: customer.rep_phone,
       isActive: customer.is_active,
     },
     scheduleDays,

@@ -77,6 +77,11 @@ export function CustomerFormModal({
       return;
     }
 
+    if (mode === "edit" && !customer?.id) {
+      setError("Missing customer id for update.");
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -89,15 +94,15 @@ export function CustomerFormModal({
       isActive,
     };
 
+    const endpoint =
+      mode === "create" ? "/api/customers" : `/api/customers/${customer.id}`;
+
     try {
-      const response = await fetch(
-        mode === "create" ? "/api/customers" : `/api/customers/${customer?.id}`,
-        {
-          method: mode === "create" ? "POST" : "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
+      const response = await fetch(endpoint, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));

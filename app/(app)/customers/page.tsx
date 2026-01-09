@@ -13,15 +13,18 @@ export default async function CustomersPage() {
   const { data: customers } = await supabase
     .from("customers")
     .select(
-      "id, name, sap_code, representative_name, representative_phone, is_active",
+      "id, name, sap_code, rep_name, rep_phone, is_active",
     )
     .eq("user_id", authData.user.id)
     .order("name");
 
-  const { data: schedules } = await supabase
-    .from("customer_visit_schedule")
-    .select("customer_id, weekday")
-    .eq("user_id", authData.user.id);
+  const customerIds = (customers ?? []).map((customer) => customer.id);
+  const { data: schedules } = customerIds.length
+    ? await supabase
+        .from("customer_visit_days")
+        .select("customer_id, day_of_week")
+        .in("customer_id", customerIds)
+    : { data: [] };
 
   return (
     <CustomersClient
@@ -29,13 +32,13 @@ export default async function CustomersPage() {
         id: customer.id,
         name: customer.name,
         sapCode: customer.sap_code,
-        representativeName: customer.representative_name,
-        representativePhone: customer.representative_phone,
+        representativeName: customer.rep_name,
+        representativePhone: customer.rep_phone,
         isActive: customer.is_active,
       }))}
       schedules={(schedules ?? []).map((entry) => ({
         customerId: entry.customer_id,
-        weekday: entry.weekday,
+        weekday: entry.day_of_week,
       }))}
     />
   );

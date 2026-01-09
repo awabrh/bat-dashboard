@@ -33,7 +33,7 @@ export default async function CustomerDetailPage({
   const { data: customer, error: customerError } = await supabase
     .from("customers")
     .select(
-      "id, name, sap_code, representative_name, representative_phone, is_active",
+      "id, name, sap_code, rep_name, rep_phone, is_active",
     )
     .eq("id", customerId)
     .eq("user_id", authData.user.id)
@@ -47,16 +47,16 @@ export default async function CustomerDetailPage({
   const timeProgress = Math.round((day / daysInMonth) * 100);
 
   const { data: schedule } = await supabase
-    .from("customer_visit_schedule")
-    .select("weekday")
-    .eq("customer_id", customerId)
-    .eq("user_id", authData.user.id);
+    .from("customer_visit_days")
+    .select("day_of_week")
+    .eq("customer_id", customerId);
 
   const { data: targets } = await supabase
-    .from("customer_monthly_targets")
-    .select("id, total_quantity_target, reward_value, reward_type")
+    .from("customer_targets")
+    .select(
+      "id, total_outer_target, reward_amount, reward_currency, reward_type",
+    )
     .eq("customer_id", customerId)
-    .eq("user_id", authData.user.id)
     .eq("month", monthStartIso)
     .limit(1);
 
@@ -65,9 +65,8 @@ export default async function CustomerDetailPage({
   const { data: productTargets } = target
     ? await supabase
         .from("customer_product_targets")
-        .select("product_id, target_quantity, reward_value, reward_type")
-        .eq("customer_monthly_target_id", target.id)
-        .eq("user_id", authData.user.id)
+        .select("product_id, target_quantity, reward_amount, reward_type")
+        .eq("customer_target_id", target.id)
     : { data: [] };
 
   const { data: progress } = await supabase
@@ -91,7 +90,6 @@ export default async function CustomerDetailPage({
         .from("sale_items")
         .select("sale_id, product_id, quantity, unit_price, total_price")
         .in("sale_id", saleIds)
-        .eq("user_id", authData.user.id)
     : { data: [] };
 
   const { data: products } = await supabase
@@ -110,7 +108,7 @@ export default async function CustomerDetailPage({
     saleItemsBySale.set(item.sale_id, [...existing, item]);
   });
 
-  const days = (schedule ?? []).map((entry) => entry.weekday);
+  const days = (schedule ?? []).map((entry) => entry.day_of_week);
   const weekdayLabels = [
     "Sunday",
     "Monday",
@@ -144,7 +142,7 @@ export default async function CustomerDetailPage({
         .join("، ")
     : "--";
 
-  const quantityTarget = target?.total_quantity_target ?? null;
+  const quantityTarget = target?.total_outer_target ?? null;
   const achievedQuantity = progressEntry?.total_quantity ?? 0;
   const achievedAmount = progressEntry?.total_amount ?? null;
   const quantityProgress =
@@ -154,7 +152,9 @@ export default async function CustomerDetailPage({
   const formatRewardType = (value?: string | null) =>
     value ? value.replace(/_/g, " ") : "fixed";
 
-  const currency = products?.find((product) => product.currency)?.currency ?? "SAR";
+  const currency =
+    products?.find((product) => product.currency)?.currency ?? "SAR";
+  const rewardCurrency = target?.reward_currency ?? currency;
   const pricingEnabled =
     Boolean(achievedAmount) ||
     (saleItems ?? []).some((item) => item.unit_price !== null);
@@ -206,10 +206,10 @@ export default async function CustomerDetailPage({
                 Representative
               </p>
               <p className="text-base font-semibold">
-                {customer.representative_name ?? "--"}
+                {customer.rep_name ?? "--"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {customer.representative_phone ?? "--"}
+                {customer.rep_phone ?? "--"}
               </p>
             </div>
             <div className="rounded-2xl border bg-background/70 p-3">
@@ -241,9 +241,9 @@ export default async function CustomerDetailPage({
               <p className="text-xs text-muted-foreground">
                 Achieved {formatNumber(achievedQuantity)} outer
               </p>
-              {target?.reward_value ? (
+              {target?.reward_amount ? (
                 <p className="text-xs text-muted-foreground">
-                  Reward {formatCurrency(target.reward_value, currency)} •{" "}
+                  Reward {formatCurrency(target.reward_amount, rewardCurrency)} •{" "}
                   {formatRewardType(target.reward_type)}
                 </p>
               ) : null}
@@ -302,9 +302,9 @@ export default async function CustomerDetailPage({
                   <p className="text-xs text-muted-foreground">
                     Target {formatNumber(targetEntry.target_quantity)} outer
                   </p>
-                  {targetEntry.reward_value ? (
+                  {targetEntry.reward_amount ? (
                     <p className="text-xs text-muted-foreground">
-                      Reward {formatCurrency(targetEntry.reward_value, currency)} •{" "}
+                      Reward {formatCurrency(targetEntry.reward_amount, currency)} •{" "}
                       {formatRewardType(targetEntry.reward_type)}
                     </p>
                   ) : null}

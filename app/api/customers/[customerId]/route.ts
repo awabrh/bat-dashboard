@@ -2,14 +2,35 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 type Params = {
-  params: {
-    customerId: string;
-  };
+  params: Promise<{
+    customerId?: string | string[];
+  }>;
+};
+
+const logSupabaseError = (context: string, error: unknown) => {
+  if (!error) return;
+  console.error(`[supabase] ${context}`, error);
 };
 
 export async function PATCH(request: Request, { params }: Params) {
+  const routeParams = (await params) ?? {};
+  const customerId =
+    typeof routeParams.customerId === "string"
+      ? routeParams.customerId
+      : null;
+  if (!customerId) {
+    return NextResponse.json(
+      { error: "Invalid customer id." },
+      { status: 400 },
+    );
+  }
+
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    logSupabaseError("auth.getUser", authError);
+  }
 
   if (!authData.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -28,18 +49,21 @@ export async function PATCH(request: Request, { params }: Params) {
     .update({
       name: body.name,
       sap_code: body.sapCode,
-      representative_name: body.representativeName ?? null,
-      representative_phone: body.representativePhone ?? null,
+      rep_name: body.representativeName ?? null,
+      rep_phone: body.representativePhone ?? null,
       is_active: body.isActive ?? true,
     })
-    .eq("id", params.customerId)
+    .eq("id", customerId)
     .eq("user_id", authData.user.id)
     .select(
-      "id, name, sap_code, representative_name, representative_phone, is_active",
+      "id, name, sap_code, rep_name, rep_phone, is_active",
     )
     .single();
 
   if (customerError || !customer) {
+    if (customerError) {
+      logSupabaseError("customers.update", customerError);
+    }
     return NextResponse.json(
       { error: "Unable to update customer." },
       { status: 500 },
@@ -52,24 +76,27 @@ export async function PATCH(request: Request, { params }: Params) {
       )
     : [];
 
-  await supabase
-    .from("customer_visit_schedule")
+  const { error: deleteScheduleError } = await supabase
+    .from("customer_visit_days")
     .delete()
-    .eq("customer_id", params.customerId)
-    .eq("user_id", authData.user.id);
+    .eq("customer_id", customerId);
+
+  if (deleteScheduleError) {
+    logSupabaseError("customer_visit_days.delete", deleteScheduleError);
+  }
 
   if (scheduleDays.length > 0) {
     const { error: scheduleError } = await supabase
-      .from("customer_visit_schedule")
+      .from("customer_visit_days")
       .insert(
-        scheduleDays.map((weekday: number) => ({
-          user_id: authData.user.id,
+        scheduleDays.map((dayOfWeek: number) => ({
           customer_id: customer.id,
-          weekday,
+          day_of_week: dayOfWeek,
         })),
       );
 
     if (scheduleError) {
+      logSupabaseError("customer_visit_days.insert", scheduleError);
       return NextResponse.json(
         { error: "Unable to update customer schedule." },
         { status: 500 },
@@ -82,8 +109,8 @@ export async function PATCH(request: Request, { params }: Params) {
       id: customer.id,
       name: customer.name,
       sapCode: customer.sap_code,
-      representativeName: customer.representative_name,
-      representativePhone: customer.representative_phone,
+      representativeName: customer.rep_name,
+      representativePhone: customer.rep_phone,
       isActive: customer.is_active,
     },
     scheduleDays,
@@ -91,26 +118,46 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 export async function DELETE(_: Request, { params }: Params) {
+  const routeParams = (await params) ?? {};
+  const customerId =
+    typeof routeParams.customerId === "string"
+      ? routeParams.customerId
+      : null;
+  if (!customerId) {
+    return NextResponse.json(
+      { error: "Invalid customer id." },
+      { status: 400 },
+    );
+  }
+
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    logSupabaseError("auth.getUser", authError);
+  }
 
   if (!authData.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  await supabase
-    .from("customer_visit_schedule")
+  const { error: deleteScheduleError } = await supabase
+    .from("customer_visit_days")
     .delete()
-    .eq("customer_id", params.customerId)
-    .eq("user_id", authData.user.id);
+    .eq("customer_id", customerId);
+
+  if (deleteScheduleError) {
+    logSupabaseError("customer_visit_days.delete", deleteScheduleError);
+  }
 
   const { error } = await supabase
     .from("customers")
     .delete()
-    .eq("id", params.customerId)
+    .eq("id", customerId)
     .eq("user_id", authData.user.id);
 
   if (error) {
+    logSupabaseError("customers.delete", error);
     return NextResponse.json(
       { error: "Unable to delete customer." },
       { status: 500 },

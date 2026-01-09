@@ -1,15 +1,24 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { BatLogo } from "@/components/bat-logo";
 import { AppNav } from "@/components/app-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { requireUser } from "@/lib/supabase/auth";
 
-export default async function AppLayout({
-  children,
-}: {
+type AppLayoutProps = {
   children: React.ReactNode;
-}) {
+};
+
+export default function AppLayout({ children }: AppLayoutProps) {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <AppLayoutShell>{children}</AppLayoutShell>
+    </Suspense>
+  );
+}
+
+async function AppLayoutShell({ children }: AppLayoutProps) {
   const { user } = await requireUser();
 
   return (

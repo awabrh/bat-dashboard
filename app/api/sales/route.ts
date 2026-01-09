@@ -7,9 +7,18 @@ type SaleItemPayload = {
   quantity: number;
 };
 
+const logSupabaseError = (context: string, error: unknown) => {
+  if (!error) return;
+  console.error(`[supabase] ${context}`, error);
+};
+
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    logSupabaseError("auth.getUser", authError);
+  }
 
   if (!authData.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -36,13 +45,17 @@ export async function POST(request: Request) {
   }
 
   const { todayIso } = getRiyadhDateInfo();
-  const { data: existingSale } = await supabase
+  const { data: existingSale, error: existingSaleError } = await supabase
     .from("sales")
     .select("id")
     .eq("customer_id", body.customerId)
     .eq("user_id", authData.user.id)
     .eq("sale_date", todayIso)
     .limit(1);
+
+  if (existingSaleError) {
+    logSupabaseError("sales.select.existing", existingSaleError);
+  }
 
   if (existingSale && existingSale.length > 0) {
     return NextResponse.json(
@@ -57,11 +70,14 @@ export async function POST(request: Request) {
 
   const { data: products, error: productsError } = await supabase
     .from("products")
-    .select("id, unit_price, currency")
+    .select("id, price, currency")
     .in("id", productIds)
     .eq("is_active", true);
 
   if (productsError || !products || products.length !== productIds.length) {
+    if (productsError) {
+      logSupabaseError("products.select", productsError);
+    }
     return NextResponse.json(
       { error: "Unable to validate products for this sale." },
       { status: 400 },
@@ -78,7 +94,7 @@ export async function POST(request: Request) {
 
   const saleItems = validItems.map((item) => {
     const product = productMap.get(item.productId);
-    const unitPrice = product?.unit_price ?? null;
+    const unitPrice = product?.price ?? null;
     const totalPrice =
       unitPrice !== null ? Number(item.quantity) * unitPrice : null;
 
@@ -89,11 +105,10 @@ export async function POST(request: Request) {
     }
 
     return {
-      user_id: authData.user?.id,
       product_id: item.productId,
       quantity: Number(item.quantity),
       unit_price: unitPrice,
-      total_price: totalPrice,
+      currency: product?.currency ?? "SAR",
     };
   });
 
@@ -110,6 +125,9 @@ export async function POST(request: Request) {
     .single();
 
   if (saleError || !sale) {
+    if (saleError) {
+      logSupabaseError("sales.insert", saleError);
+    }
     return NextResponse.json(
       { error: "Unable to create sale." },
       { status: 500 },
@@ -124,11 +142,15 @@ export async function POST(request: Request) {
   );
 
   if (itemsError) {
-    await supabase
+    logSupabaseError("sale_items.insert", itemsError);
+    const { error: rollbackError } = await supabase
       .from("sales")
       .delete()
       .eq("id", sale.id)
       .eq("user_id", authData.user.id);
+    if (rollbackError) {
+      logSupabaseError("sales.delete.rollback", rollbackError);
+    }
     return NextResponse.json(
       { error: "Unable to create sale items." },
       { status: 500 },
