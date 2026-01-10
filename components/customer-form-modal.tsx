@@ -80,6 +80,15 @@ export function CustomerFormModal({
     }
   }, [open, customer, scheduleDays]);
 
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const handleToggleDay = (value: number) => {
@@ -158,7 +167,7 @@ export function CustomerFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
     >
@@ -167,7 +176,7 @@ export function CustomerFormModal({
         onClick={onClose}
         aria-label={t("common.close")}
       />
-      <div className="relative w-full max-w-2xl rounded-3xl border bg-background p-6 shadow-xl">
+      <div className="relative w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border bg-background p-6 shadow-xl">
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {mode === "create"
