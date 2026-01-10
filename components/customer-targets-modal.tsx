@@ -126,6 +126,15 @@ export function CustomerTargetsModal({
     }
   }, [open, target, productTargets]);
 
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   const productOptions = useMemo(
     () =>
       products.map((product) => ({
@@ -241,7 +250,7 @@ export function CustomerTargetsModal({
 
       {open && (
         <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
           role="dialog"
           aria-modal="true"
         >
@@ -250,7 +259,7 @@ export function CustomerTargetsModal({
             onClick={() => setOpen(false)}
             aria-label={t("common.close")}
           />
-          <div className="relative w-full max-w-3xl rounded-3xl border bg-background p-6 shadow-xl">
+          <div className="relative w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border bg-background p-6 shadow-xl">
             <div className="space-y-1">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
                 {hasTargets ? t("targets.actions.edit") : t("targets.actions.add")}
