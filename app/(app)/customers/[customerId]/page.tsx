@@ -47,7 +47,10 @@ export default async function CustomerDetailPage({
     notFound();
   }
 
-  const { monthStartIso, day, daysInMonth } = getRiyadhDateInfo();
+  const { monthStartIso, day, daysInMonth, year, month } = getRiyadhDateInfo();
+  const nextMonthStartIso = new Date(Date.UTC(year, month + 1, 1))
+    .toISOString()
+    .slice(0, 10);
   const timeProgress = Math.round((day / daysInMonth) * 100);
 
   const { data: schedule } = await supabase
@@ -58,7 +61,7 @@ export default async function CustomerDetailPage({
   const { data: targets } = await supabase
     .from("customer_targets")
     .select(
-      "id, total_outer_target, reward_amount, reward_currency, reward_type",
+      "id, total_outer_target, reward_amount, reward_currency, reward_type, planned_visits",
     )
     .eq("customer_id", customerId)
     .eq("month", monthStartIso)
@@ -87,6 +90,11 @@ export default async function CustomerDetailPage({
     .eq("customer_id", customerId)
     .eq("user_id", authData.user.id)
     .order("sale_date", { ascending: false });
+
+  const salesThisMonthCount = (sales ?? []).filter(
+    (sale) =>
+      sale.sale_date >= monthStartIso && sale.sale_date < nextMonthStartIso,
+  ).length;
 
   const saleIds = (sales ?? []).map((sale) => sale.id);
   const { data: saleItems } = saleIds.length
@@ -123,12 +131,25 @@ export default async function CustomerDetailPage({
     : t("common.notAvailable");
 
   const quantityTarget = target?.total_outer_target ?? null;
+  const plannedVisits = target?.planned_visits ?? null;
   const achievedQuantity = progressEntry?.total_quantity ?? 0;
   const achievedAmount = progressEntry?.total_amount ?? null;
   const quantityProgress =
     quantityTarget && quantityTarget > 0
       ? Math.min(100, Math.round((achievedQuantity / quantityTarget) * 100))
       : 0;
+  const visitsLeft =
+    plannedVisits !== null
+      ? Math.max(0, plannedVisits - salesThisMonthCount)
+      : null;
+  const remainingTarget =
+    quantityTarget !== null
+      ? Math.max(0, quantityTarget - achievedQuantity)
+      : null;
+  const perVisitTarget =
+    remainingTarget !== null && visitsLeft && visitsLeft > 0
+      ? Math.ceil(remainingTarget / visitsLeft)
+      : null;
   const formatRewardType = (value?: string | null) => {
     switch (value) {
       case "percentage":
@@ -235,6 +256,7 @@ export default async function CustomerDetailPage({
                 target
                   ? {
                     totalOuterTarget: target.total_outer_target,
+                    plannedVisits: target.planned_visits,
                     rewardAmount: target.reward_amount,
                     rewardType: target.reward_type,
                   }
@@ -286,6 +308,38 @@ export default async function CustomerDetailPage({
                   style={{ width: `${quantityProgress}%` }}
                 />
               </div>
+            </div>
+
+            <div className="rounded-2xl border bg-background/70 p-3">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                {t("customerDetails.labels.visitsLeft")}
+              </p>
+              <p className="text-base font-semibold">
+                {formatNumber(visitsLeft, intlLocale)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {plannedVisits !== null
+                  ? t("customerDetails.labels.visitPlan", {
+                    planned: formatNumber(plannedVisits, intlLocale),
+                    completed: formatNumber(salesThisMonthCount, intlLocale),
+                  })
+                  : t("common.notAvailable")}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border bg-background/70 p-3">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                {t("customerDetails.labels.perVisitTarget")}
+              </p>
+              <p className="text-base font-semibold">
+                {formatNumber(perVisitTarget, intlLocale)}{" "}
+                {t("common.outerUnit")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("customerDetails.labels.remainingTarget", {
+                  count: formatNumber(remainingTarget, intlLocale),
+                })}
+              </p>
             </div>
 
             {pricingEnabled && (

@@ -145,6 +145,10 @@ export const en = {
     monthlyTarget: "Monthly target",
     achieved: "Achieved",
     monetaryTotal: "Monetary total",
+    remainingTarget: "Remaining target",
+    visitsLeft: "Visits left",
+    perVisitTarget: "Per-visit target",
+    visitPlan: "Planned {planned} • Completed {completed}",
     progress: "Progress",
   },
   customers: {
@@ -190,8 +194,11 @@ export const en = {
       sapCode: "SAP code",
       representative: "Representative",
       phone: "Phone",
+      plannedVisits: "Planned visits (monthly)",
+      monthlyTarget: "Monthly target (outer)",
     },
     scheduleTitle: "Scheduled visit days",
+    targetsTitle: "Monthly targets",
     activeLabel: "Active customer",
     buttons: {
       cancel: "Cancel",
@@ -200,6 +207,8 @@ export const en = {
     },
     errors: {
       required: "Customer name and SAP code are required.",
+      plannedVisits: "Monthly planned visits must be a positive integer.",
+      monthlyTarget: "Monthly target must be a positive integer.",
       missingId: "Missing customer id for update.",
       saveFailed: "Unable to save customer.",
     },
@@ -241,6 +250,7 @@ export const en = {
     description: "Targets apply to the current month.",
     fields: {
       monthlyTotal: "Monthly total target (outer)",
+      plannedVisits: "Planned visits (monthly)",
       currency: "Currency",
       rewardAmount: "Reward amount ({currency})",
       rewardType: "Reward type",
@@ -268,6 +278,7 @@ export const en = {
     },
     errors: {
       totalPositive: "Total target must be a positive integer.",
+      plannedVisits: "Planned visits must be a positive integer.",
       rewardNumber: "Reward amount must be a number.",
       productTargetInvalid:
         "Each product target needs a product and positive quantity.",
@@ -301,6 +312,10 @@ export const en = {
       monetaryProgress: "Monetary progress",
       monthPace: "Month pace",
       dayOfMonth: "Day {day} of {total}",
+      visitsLeft: "Visits left",
+      visitPlan: "Planned {planned} • Completed {completed}",
+      remainingTarget: "Remaining {count} outer",
+      perVisitTarget: "Target per visit",
       target: "Target {count} outer",
     },
     empty: {

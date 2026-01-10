@@ -94,6 +94,14 @@ export async function POST(request: Request, { params }: Params) {
     );
   }
 
+  const plannedVisits = parseOptionalPositiveInt(body.plannedVisits);
+  if (body.plannedVisits !== undefined && plannedVisits === null) {
+    return NextResponse.json(
+      { error: "Planned visits must be a positive integer." },
+      { status: 400 },
+    );
+  }
+
   const rewardAmount = parseOptionalNumber(body.rewardAmount);
   if (body.rewardAmount && rewardAmount === null) {
     return NextResponse.json(
@@ -195,7 +203,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const { data: existingTargets, error: existingError } = await supabase
     .from("customer_targets")
-    .select("id")
+    .select("id, planned_visits")
     .eq("customer_id", customerId)
     .eq("month", monthStartIso)
     .limit(1);
@@ -206,12 +214,36 @@ export async function POST(request: Request, { params }: Params) {
 
   const existingTarget = existingTargets?.[0] ?? null;
 
-  const targetPayload = {
+  let plannedVisitsValue = plannedVisits;
+  if (!existingTarget && plannedVisitsValue === null) {
+    const { data: fallbackTargets, error: fallbackError } = await supabase
+      .from("customer_targets")
+      .select("planned_visits")
+      .eq("customer_id", customerId)
+      .order("month", { ascending: false })
+      .limit(1);
+    if (fallbackError) {
+      logSupabaseError("customer_targets.select.fallback", fallbackError);
+    }
+    plannedVisitsValue = fallbackTargets?.[0]?.planned_visits ?? null;
+  }
+
+  if (!existingTarget && plannedVisitsValue === null) {
+    return NextResponse.json(
+      { error: "Planned visits must be a positive integer." },
+      { status: 400 },
+    );
+  }
+
+  const targetPayload: Record<string, unknown> = {
     total_outer_target: totalOuterTarget,
     reward_amount: rewardAmount,
     reward_currency: rewardCurrency,
     reward_type: rewardType,
   };
+  if (plannedVisitsValue !== null) {
+    targetPayload.planned_visits = plannedVisitsValue;
+  }
 
   const { data: target, error: targetError } = existingTarget
     ? await supabase

@@ -9,6 +9,18 @@ import { formatWeekday } from "@/lib/dates";
 
 const weekdays = [0, 1, 2, 3, 4, 5, 6];
 
+const parsePositiveInt = (value: string) => {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
+};
+
+const parseOptionalPositiveInt = (value: string) =>
+  value.trim() ? parsePositiveInt(value) : null;
+
 export type CustomerRecord = {
   id: string;
   name: string;
@@ -16,6 +28,8 @@ export type CustomerRecord = {
   representativeName: string | null;
   representativePhone: string | null;
   isActive: boolean | null;
+  plannedVisits: number | null;
+  monthlyTarget: number | null;
 };
 
 type CustomerFormModalProps = {
@@ -42,6 +56,8 @@ export function CustomerFormModal({
   const [representativePhone, setRepresentativePhone] = useState("");
   const [days, setDays] = useState<number[]>([]);
   const [isActive, setIsActive] = useState(true);
+  const [plannedVisits, setPlannedVisits] = useState("");
+  const [monthlyTarget, setMonthlyTarget] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -53,6 +69,12 @@ export function CustomerFormModal({
       setRepresentativePhone(customer?.representativePhone ?? "");
       setDays(scheduleDays ?? []);
       setIsActive(customer?.isActive ?? true);
+      setPlannedVisits(
+        customer?.plannedVisits ? String(customer.plannedVisits) : "",
+      );
+      setMonthlyTarget(
+        customer?.monthlyTarget ? String(customer.monthlyTarget) : "",
+      );
       setError(null);
       setIsSubmitting(false);
     }
@@ -72,6 +94,18 @@ export function CustomerFormModal({
       return;
     }
 
+    const parsedPlannedVisits = parsePositiveInt(plannedVisits);
+    if (parsedPlannedVisits === null) {
+      setError(t("customerForm.errors.plannedVisits"));
+      return;
+    }
+
+    const parsedMonthlyTarget = parseOptionalPositiveInt(monthlyTarget);
+    if (monthlyTarget.trim() && parsedMonthlyTarget === null) {
+      setError(t("customerForm.errors.monthlyTarget"));
+      return;
+    }
+
     if (mode === "edit" && !customer?.id) {
       setError(t("customerForm.errors.missingId"));
       return;
@@ -87,6 +121,8 @@ export function CustomerFormModal({
       representativePhone: representativePhone.trim() || null,
       scheduleDays: days,
       isActive,
+      plannedVisits: parsedPlannedVisits,
+      totalOuterTarget: parsedMonthlyTarget,
     };
 
     const endpoint =
@@ -195,6 +231,38 @@ export function CustomerFormModal({
                 />
               </label>
             ))}
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            {t("customerForm.targetsTitle")}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                {t("customerForm.fields.plannedVisits")}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={plannedVisits}
+                onChange={(event) => setPlannedVisits(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                {t("customerForm.fields.monthlyTarget")}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={monthlyTarget}
+                onChange={(event) => setMonthlyTarget(event.target.value)}
+              />
+            </div>
           </div>
         </div>
 

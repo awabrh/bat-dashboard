@@ -10,6 +10,7 @@ type TargetSummary = {
   totalOuterTarget: number | null;
   rewardAmount: number | null;
   rewardType: string | null;
+  plannedVisits: number | null;
 };
 
 type ProductTargetSummary = {
@@ -90,16 +91,22 @@ export function CustomerTargetsModal({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [totalTarget, setTotalTarget] = useState("");
+  const [plannedVisits, setPlannedVisits] = useState("");
   const [rewardAmount, setRewardAmount] = useState("");
   const [rewardType, setRewardType] = useState("fixed");
   const [rows, setRows] = useState<ProductTargetDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasTargets =
+    Boolean(target?.totalOuterTarget) || productTargets.length > 0;
 
   useEffect(() => {
     if (open) {
       setTotalTarget(
         target?.totalOuterTarget ? String(target.totalOuterTarget) : "",
+      );
+      setPlannedVisits(
+        target?.plannedVisits ? String(target.plannedVisits) : "",
       );
       setRewardAmount(target?.rewardAmount ? String(target.rewardAmount) : "");
       setRewardType(target?.rewardType ?? "fixed");
@@ -126,6 +133,12 @@ export function CustomerTargetsModal({
     const totalOuterTarget = parsePositiveInt(totalTarget);
     if (totalTarget.trim() && totalOuterTarget === null) {
       setError(t("targets.errors.totalPositive"));
+      return;
+    }
+
+    const plannedVisitsValue = parsePositiveInt(plannedVisits);
+    if (plannedVisitsValue === null) {
+      setError(t("targets.errors.plannedVisits"));
       return;
     }
 
@@ -185,6 +198,7 @@ export function CustomerTargetsModal({
     try {
       const payload = {
         totalOuterTarget,
+        plannedVisits: plannedVisitsValue,
         rewardAmount: rewardAmountValue,
         rewardType: rewardAmountValue !== null ? rewardType : null,
         rewardCurrency: rewardAmountValue !== null ? currency : null,
@@ -216,7 +230,7 @@ export function CustomerTargetsModal({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        {target ? t("targets.actions.edit") : t("targets.actions.set")}
+        {hasTargets ? t("targets.actions.edit") : t("targets.actions.set")}
       </Button>
 
       {open && (
@@ -233,7 +247,7 @@ export function CustomerTargetsModal({
           <div className="relative w-full max-w-3xl rounded-3xl border bg-background p-6 shadow-xl">
             <div className="space-y-1">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                {target ? t("targets.actions.edit") : t("targets.actions.add")}
+                {hasTargets ? t("targets.actions.edit") : t("targets.actions.add")}
               </p>
               <h2 className="text-xl font-semibold">{customerName}</h2>
               <p className="text-xs text-muted-foreground">
@@ -252,6 +266,18 @@ export function CustomerTargetsModal({
                   step={1}
                   value={totalTarget}
                   onChange={(event) => setTotalTarget(event.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                  {t("targets.fields.plannedVisits")}
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={plannedVisits}
+                  onChange={(event) => setPlannedVisits(event.target.value)}
                 />
               </div>
               <div className="rounded-2xl border bg-card/70 p-3 text-xs text-muted-foreground">

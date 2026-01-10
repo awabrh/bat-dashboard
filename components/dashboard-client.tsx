@@ -12,6 +12,8 @@ export type DashboardCustomer = {
   name: string;
   sapCode: string | null;
   targetTotal: number | null;
+  plannedVisits: number | null;
+  visitsCompleted: number;
   achievedQuantity: number | null;
   achievedAmount: number | null;
   hasSaleToday: boolean;
@@ -102,14 +104,29 @@ export function DashboardClient({
             const progress =
               customer.targetTotal && customer.targetTotal > 0
                 ? Math.min(
+                  100,
+                  Math.round(
+                    ((customer.achievedQuantity ?? 0) /
+                      customer.targetTotal) *
                     100,
-                    Math.round(
-                      ((customer.achievedQuantity ?? 0) /
-                        customer.targetTotal) *
-                        100,
-                    ),
-                  )
+                  ),
+                )
                 : 0;
+            const remainingTarget =
+              customer.targetTotal !== null
+                ? Math.max(
+                  0,
+                  customer.targetTotal - (customer.achievedQuantity ?? 0),
+                )
+                : null;
+            const visitsLeft =
+              customer.plannedVisits !== null
+                ? Math.max(0, customer.plannedVisits - customer.visitsCompleted)
+                : null;
+            const perVisitTarget =
+              remainingTarget !== null && visitsLeft && visitsLeft > 0
+                ? Math.ceil(remainingTarget / visitsLeft)
+                : null;
 
             return (
               <div
@@ -169,6 +186,49 @@ export function DashboardClient({
                       </p>
                     </div>
                   )}
+                </div>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border bg-background/70 p-3">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                      {t("dashboard.remainingTarget")}
+                    </p>
+                    <p className="text-base font-semibold">
+                      {formatNumber(remainingTarget, intlLocale)}{" "}
+                      {t("common.outerUnit")}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border bg-background/70 p-3">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                      {t("dashboard.visitsLeft")}
+                    </p>
+                    <p className="text-base font-semibold">
+                      {formatNumber(visitsLeft, intlLocale)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {customer.plannedVisits !== null
+                        ? t("dashboard.visitPlan", {
+                          planned: formatNumber(
+                            customer.plannedVisits,
+                            intlLocale,
+                          ),
+                          completed: formatNumber(
+                            customer.visitsCompleted,
+                            intlLocale,
+                          ),
+                        })
+                        : t("common.notAvailable")}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border bg-background/70 p-3">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                      {t("dashboard.perVisitTarget")}
+                    </p>
+                    <p className="text-base font-semibold">
+                      {formatNumber(perVisitTarget, intlLocale)}{" "}
+                      {t("common.outerUnit")}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="mt-4">

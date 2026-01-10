@@ -146,6 +146,10 @@ export const ar: Dictionary = {
     monthlyTarget: "الهدف الشهري",
     achieved: "المحقق",
     monetaryTotal: "الإجمالي المالي",
+    remainingTarget: "المتبقي من الهدف",
+    visitsLeft: "الزيارات المتبقية",
+    perVisitTarget: "الهدف لكل زيارة",
+    visitPlan: "المخطط {planned} • المنجز {completed}",
     progress: "التقدم",
   },
   customers: {
@@ -191,8 +195,11 @@ export const ar: Dictionary = {
       sapCode: "رمز SAP",
       representative: "المندوب",
       phone: "الهاتف",
+      plannedVisits: "الزيارات المخطط لها شهريًا",
+      monthlyTarget: "الهدف الشهري (أوتر)",
     },
     scheduleTitle: "أيام الزيارة المجدولة",
+    targetsTitle: "الأهداف الشهرية",
     activeLabel: "عميل نشط",
     buttons: {
       cancel: "إلغاء",
@@ -201,6 +208,8 @@ export const ar: Dictionary = {
     },
     errors: {
       required: "اسم العميل ورمز SAP مطلوبان.",
+      plannedVisits: "يجب أن يكون عدد الزيارات الشهرية المخطط لها عددًا صحيحًا موجبًا.",
+      monthlyTarget: "يجب أن يكون الهدف الشهري عددًا صحيحًا موجبًا.",
       missingId: "معرّف العميل مفقود للتحديث.",
       saveFailed: "تعذر حفظ العميل.",
     },
@@ -242,6 +251,7 @@ export const ar: Dictionary = {
     description: "تنطبق الأهداف على الشهر الحالي.",
     fields: {
       monthlyTotal: "الهدف الشهري الإجمالي (أوتر)",
+      plannedVisits: "الزيارات المخطط لها شهريًا",
       currency: "العملة",
       rewardAmount: "قيمة المكافأة ({currency})",
       rewardType: "نوع المكافأة",
@@ -269,6 +279,7 @@ export const ar: Dictionary = {
     },
     errors: {
       totalPositive: "يجب أن يكون الهدف الإجمالي عددًا صحيحًا موجبًا.",
+      plannedVisits: "يجب أن يكون عدد الزيارات المخطط لها عددًا صحيحًا موجبًا.",
       rewardNumber: "يجب أن تكون قيمة المكافأة رقمًا.",
       productTargetInvalid: "كل هدف منتج يحتاج إلى منتج وكمية موجبة.",
       productUnique: "يمكن اختيار كل منتج مرة واحدة فقط.",
@@ -301,6 +312,10 @@ export const ar: Dictionary = {
       monetaryProgress: "التقدم المالي",
       monthPace: "وتيرة الشهر",
       dayOfMonth: "اليوم {day} من {total}",
+      visitsLeft: "الزيارات المتبقية",
+      visitPlan: "المخطط {planned} • المنجز {completed}",
+      remainingTarget: "المتبقي {count} أوتر",
+      perVisitTarget: "الهدف لكل زيارة",
       target: "الهدف {count} أوتر",
     },
     empty: {

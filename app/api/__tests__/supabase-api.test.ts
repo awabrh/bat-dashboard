@@ -181,6 +181,10 @@ describe("Supabase API routes", () => {
     const runId = randomUUID().slice(0, 8);
     const name = `Test Customer ${runId}`;
     const sapCode = `SAP-${runId}`;
+    const plannedVisits = 10;
+    const plannedVisitsUpdated = 8;
+    const totalOuterTarget = 120;
+    const totalOuterTargetUpdated = 90;
     let customerId = "";
 
     try {
@@ -193,6 +197,8 @@ describe("Supabase API routes", () => {
           representativePhone: "0501234567",
           scheduleDays: [1, 3],
           isActive: true,
+          plannedVisits,
+          totalOuterTarget,
         }),
       });
 
@@ -221,6 +227,17 @@ describe("Supabase API routes", () => {
         .sort();
       expect(storedDays).toEqual([1, 3]);
 
+      const { monthStartIso } = getRiyadhDateInfo();
+      const { data: targetRecord } = await supabase
+        .from("customer_targets")
+        .select("planned_visits, total_outer_target")
+        .eq("customer_id", customerId)
+        .eq("month", monthStartIso)
+        .single();
+
+      expect(targetRecord?.planned_visits).toBe(plannedVisits);
+      expect(targetRecord?.total_outer_target).toBe(totalOuterTarget);
+
       const updateResponse = await apiFetch(`/api/customers/${customerId}`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -230,6 +247,8 @@ describe("Supabase API routes", () => {
           representativePhone: "0509876543",
           scheduleDays: [2, 5],
           isActive: false,
+          plannedVisits: plannedVisitsUpdated,
+          totalOuterTarget: totalOuterTargetUpdated,
         }),
       });
 
@@ -254,6 +273,16 @@ describe("Supabase API routes", () => {
         .map((entry) => entry.day_of_week)
         .sort();
       expect(storedUpdatedDays).toEqual([2, 5]);
+
+      const { data: updatedTargets } = await supabase
+        .from("customer_targets")
+        .select("planned_visits, total_outer_target")
+        .eq("customer_id", customerId)
+        .eq("month", monthStartIso)
+        .single();
+
+      expect(updatedTargets?.planned_visits).toBe(plannedVisitsUpdated);
+      expect(updatedTargets?.total_outer_target).toBe(totalOuterTargetUpdated);
 
       const deleteResponse = await apiFetch(`/api/customers/${customerId}`, {
         method: "DELETE",
@@ -311,6 +340,7 @@ describe("Supabase API routes", () => {
           sapCode,
           scheduleDays: [],
           isActive: true,
+          plannedVisits: 6,
         }),
       });
 

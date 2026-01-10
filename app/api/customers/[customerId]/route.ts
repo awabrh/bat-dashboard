@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getRiyadhDateInfo } from "@/lib/dates";
 
 type Params = {
   params: Promise<{
@@ -10,6 +11,15 @@ type Params = {
 const logSupabaseError = (context: string, error: unknown) => {
   if (!error) return;
   console.error(`[supabase] ${context}`, error);
+};
+
+const parsePositiveInt = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
 };
 
 export async function PATCH(request: Request, { params }: Params) {
@@ -40,6 +50,33 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!body || !body.name || !body.sapCode) {
     return NextResponse.json(
       { error: "Customer name and SAP code are required." },
+      { status: 400 },
+    );
+  }
+
+  const plannedVisits = parsePositiveInt(body.plannedVisits);
+  if (plannedVisits === null) {
+    return NextResponse.json(
+      { error: "Planned visits must be a positive integer." },
+      { status: 400 },
+    );
+  }
+
+  const hasTotalOuterTarget = Object.prototype.hasOwnProperty.call(
+    body,
+    "totalOuterTarget",
+  );
+  const totalOuterTarget = hasTotalOuterTarget
+    ? parsePositiveInt(body.totalOuterTarget)
+    : null;
+  if (
+    hasTotalOuterTarget &&
+    body.totalOuterTarget !== null &&
+    body.totalOuterTarget !== "" &&
+    totalOuterTarget === null
+  ) {
+    return NextResponse.json(
+      { error: "Total target must be a positive integer." },
       { status: 400 },
     );
   }
@@ -104,6 +141,46 @@ export async function PATCH(request: Request, { params }: Params) {
     }
   }
 
+  const { monthStartIso } = getRiyadhDateInfo();
+  const { data: existingTargets, error: existingError } = await supabase
+    .from("customer_targets")
+    .select("id, total_outer_target")
+    .eq("customer_id", customer.id)
+    .eq("month", monthStartIso)
+    .limit(1);
+
+  if (existingError) {
+    logSupabaseError("customer_targets.select", existingError);
+  }
+
+  const existingTarget = existingTargets?.[0] ?? null;
+  const targetPayload: Record<string, number | null> = {
+    planned_visits: plannedVisits,
+  };
+  if (hasTotalOuterTarget) {
+    targetPayload.total_outer_target = totalOuterTarget;
+  }
+  const { error: plannedError } = existingTarget
+    ? await supabase
+        .from("customer_targets")
+        .update(targetPayload)
+        .eq("id", existingTarget.id)
+    : await supabase
+        .from("customer_targets")
+        .insert({
+          customer_id: customer.id,
+          month: monthStartIso,
+          ...targetPayload,
+        });
+
+  if (plannedError) {
+    logSupabaseError("customer_targets.upsert", plannedError);
+    return NextResponse.json(
+      { error: "Unable to update customer monthly plan." },
+      { status: 500 },
+    );
+  }
+
   return NextResponse.json({
     customer: {
       id: customer.id,
@@ -112,6 +189,10 @@ export async function PATCH(request: Request, { params }: Params) {
       representativeName: customer.rep_name,
       representativePhone: customer.rep_phone,
       isActive: customer.is_active,
+      plannedVisits,
+      monthlyTarget: hasTotalOuterTarget
+        ? totalOuterTarget
+        : existingTarget?.total_outer_target ?? null,
     },
     scheduleDays,
   });

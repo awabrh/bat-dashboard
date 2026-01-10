@@ -13,8 +13,12 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
-  const { date, todayIso, monthStartIso, weekday } = getRiyadhDateInfo();
+  const { date, todayIso, monthStartIso, weekday, year, month } =
+    getRiyadhDateInfo();
   const dateLabel = formatDateLong(date, intlLocale);
+  const nextMonthStartIso = new Date(Date.UTC(year, month + 1, 1))
+    .toISOString()
+    .slice(0, 10);
 
   const { data: customers, error: customersError } = await supabase
     .from("customers")
@@ -44,7 +48,7 @@ export default async function DashboardPage() {
   const { data: targets } = scheduledIds.length
     ? await supabase
         .from("customer_targets")
-        .select("customer_id, total_outer_target")
+        .select("customer_id, total_outer_target, planned_visits")
         .eq("month", monthStartIso)
         .in("customer_id", scheduledIds)
     : { data: [] };
@@ -66,6 +70,16 @@ export default async function DashboardPage() {
         .in("customer_id", scheduledIds)
     : { data: [] };
 
+  const { data: monthlySales } = scheduledIds.length
+    ? await supabase
+        .from("sales")
+        .select("customer_id, sale_date")
+        .eq("user_id", authData.user.id)
+        .gte("sale_date", monthStartIso)
+        .lt("sale_date", nextMonthStartIso)
+        .in("customer_id", scheduledIds)
+    : { data: [] };
+
   const { data: products } = await supabase
     .from("products")
     .select("id, name, sku, price, currency")
@@ -75,7 +89,10 @@ export default async function DashboardPage() {
   const targetMap = new Map(
     (targets ?? []).map((target) => [
       target.customer_id,
-      target.total_outer_target,
+      {
+        totalOuterTarget: target.total_outer_target,
+        plannedVisits: target.planned_visits,
+      },
     ]),
   );
   const progressMap = new Map(
@@ -87,17 +104,27 @@ export default async function DashboardPage() {
       },
     ]),
   );
+  const monthlySalesCountMap = new Map<string, number>();
+  (monthlySales ?? []).forEach((entry) => {
+    monthlySalesCountMap.set(
+      entry.customer_id,
+      (monthlySalesCountMap.get(entry.customer_id) ?? 0) + 1,
+    );
+  });
   const salesTodaySet = new Set(
     (salesToday ?? []).map((entry) => entry.customer_id),
   );
 
   const customersForDashboard = scheduledCustomers.map((customer) => {
     const progressEntry = progressMap.get(customer.id);
+    const targetEntry = targetMap.get(customer.id);
     return {
       id: customer.id,
       name: customer.name,
       sapCode: customer.sap_code,
-      targetTotal: targetMap.get(customer.id) ?? null,
+      targetTotal: targetEntry?.totalOuterTarget ?? null,
+      plannedVisits: targetEntry?.plannedVisits ?? null,
+      visitsCompleted: monthlySalesCountMap.get(customer.id) ?? 0,
       achievedQuantity: progressEntry?.totalQuantity ?? 0,
       achievedAmount: progressEntry?.totalAmount ?? null,
       hasSaleToday: salesTodaySet.has(customer.id),
