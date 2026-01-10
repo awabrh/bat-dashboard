@@ -4,16 +4,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useI18n } from "@/components/i18n-provider";
+import { formatWeekday } from "@/lib/dates";
 
-const weekdays = [
-  { value: 0, label: "Sunday", labelAr: "الأحد" },
-  { value: 1, label: "Monday", labelAr: "الإثنين" },
-  { value: 2, label: "Tuesday", labelAr: "الثلاثاء" },
-  { value: 3, label: "Wednesday", labelAr: "الأربعاء" },
-  { value: 4, label: "Thursday", labelAr: "الخميس" },
-  { value: 5, label: "Friday", labelAr: "الجمعة" },
-  { value: 6, label: "Saturday", labelAr: "السبت" },
-];
+const weekdays = [0, 1, 2, 3, 4, 5, 6];
 
 export type CustomerRecord = {
   id: string;
@@ -41,6 +35,7 @@ export function CustomerFormModal({
   onClose,
   onSaved,
 }: CustomerFormModalProps) {
+  const { t, intlLocale } = useI18n();
   const [name, setName] = useState("");
   const [sapCode, setSapCode] = useState("");
   const [representativeName, setRepresentativeName] = useState("");
@@ -73,12 +68,12 @@ export function CustomerFormModal({
 
   const handleSubmit = async () => {
     if (!name.trim() || !sapCode.trim()) {
-      setError("Customer name and SAP code are required.");
+      setError(t("customerForm.errors.required"));
       return;
     }
 
     if (mode === "edit" && !customer?.id) {
-      setError("Missing customer id for update.");
+      setError(t("customerForm.errors.missingId"));
       return;
     }
 
@@ -105,8 +100,7 @@ export function CustomerFormModal({
       });
 
       if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Unable to save customer.");
+        throw new Error(t("customerForm.errors.saveFailed"));
       }
 
       const result = await response.json();
@@ -116,7 +110,7 @@ export function CustomerFormModal({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Unable to save customer.",
+          : t("customerForm.errors.saveFailed"),
       );
       setIsSubmitting(false);
     }
@@ -131,28 +125,32 @@ export function CustomerFormModal({
       <button
         className="absolute inset-0 cursor-default"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={t("common.close")}
       />
       <div className="relative w-full max-w-2xl rounded-3xl border bg-background p-6 shadow-xl">
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            {mode === "create" ? "Add customer" : "Edit customer"}
+            {mode === "create"
+              ? t("customerForm.createTitle")
+              : t("customerForm.editTitle")}
           </p>
           <h2 className="text-xl font-semibold">
-            {mode === "create" ? "New customer profile" : customer?.name}
+            {mode === "create"
+              ? t("customerForm.newProfile")
+              : customer?.name}
           </h2>
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-2">
             <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Customer name
+              {t("customerForm.fields.name")}
             </label>
             <Input value={name} onChange={(event) => setName(event.target.value)} />
           </div>
           <div className="flex flex-col gap-2">
             <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              SAP code
+              {t("customerForm.fields.sapCode")}
             </label>
             <Input
               value={sapCode}
@@ -161,7 +159,7 @@ export function CustomerFormModal({
           </div>
           <div className="flex flex-col gap-2">
             <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Representative
+              {t("customerForm.fields.representative")}
             </label>
             <Input
               value={representativeName}
@@ -170,7 +168,7 @@ export function CustomerFormModal({
           </div>
           <div className="flex flex-col gap-2">
             <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Phone
+              {t("customerForm.fields.phone")}
             </label>
             <Input
               type="tel"
@@ -182,21 +180,18 @@ export function CustomerFormModal({
 
         <div className="mt-6 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            Scheduled visit days
+            {t("customerForm.scheduleTitle")}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {weekdays.map((day) => (
               <label
-                key={day.value}
+                key={day}
                 className="flex items-center justify-between rounded-2xl border bg-card/70 px-3 py-2 text-sm"
               >
-                <span>{day.label}</span>
-                <span className="text-xs text-muted-foreground" dir="rtl" lang="ar">
-                  {day.labelAr}
-                </span>
+                <span>{formatWeekday(day, intlLocale, "long")}</span>
                 <Checkbox
-                  checked={days.includes(day.value)}
-                  onCheckedChange={() => handleToggleDay(day.value)}
+                  checked={days.includes(day)}
+                  onCheckedChange={() => handleToggleDay(day)}
                 />
               </label>
             ))}
@@ -208,17 +203,19 @@ export function CustomerFormModal({
             checked={isActive}
             onCheckedChange={(value) => setIsActive(Boolean(value))}
           />
-          <span className="text-sm">Active customer</span>
+          <span className="text-sm">{t("customerForm.activeLabel")}</span>
         </div>
 
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t("customerForm.buttons.cancel")}
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Save customer"}
+            {isSubmitting
+              ? t("customerForm.buttons.saving")
+              : t("customerForm.buttons.save")}
           </Button>
         </div>
       </div>

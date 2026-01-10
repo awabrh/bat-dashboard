@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { SaleEntryModal } from "@/components/sale-entry-modal";
+import { useI18n } from "@/components/i18n-provider";
 
 export type DashboardCustomer = {
   id: string;
@@ -40,6 +41,7 @@ export function DashboardClient({
   currency,
 }: DashboardClientProps) {
   const router = useRouter();
+  const { t, intlLocale } = useI18n();
   const [activeCustomer, setActiveCustomer] =
     useState<DashboardCustomer | null>(null);
 
@@ -63,22 +65,28 @@ export function DashboardClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Main Dashboard
+              {t("dashboard.title")}
             </p>
-            <h1 className="text-3xl font-semibold">Daily Visits</h1>
+            <h1 className="text-3xl font-semibold">{t("dashboard.subtitle")}</h1>
             <p className="text-sm text-muted-foreground">{dateLabel}</p>
-            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
-              شاشة العمليات اليومية لتسجيل المبيعات السريعة.
+            <p className="text-sm text-muted-foreground">
+              {t("dashboard.description")}
             </p>
           </div>
           <div className="rounded-2xl border bg-background/70 px-4 py-3 text-xs">
             <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              Scheduled today
+              {t("dashboard.scheduledToday")}
             </p>
-            <p className="text-lg font-semibold">{scheduledCount} customers</p>
+            <p className="text-lg font-semibold">
+              {t("dashboard.scheduledCount", {
+                count: formatNumber(scheduledCount, intlLocale),
+              })}
+            </p>
             <p className="text-xs text-muted-foreground">
-              Achieved {formatNumber(totals.totalAchieved)} /{" "}
-              {formatNumber(totals.totalTarget)} outer
+              {t("dashboard.achievedSummary", {
+                achieved: formatNumber(totals.totalAchieved, intlLocale),
+                target: formatNumber(totals.totalTarget, intlLocale),
+              })}
             </p>
           </div>
         </div>
@@ -86,7 +94,7 @@ export function DashboardClient({
 
       {scheduledCount === 0 ? (
         <section className="rounded-3xl border bg-card/70 p-6 text-center text-sm text-muted-foreground">
-          No customers scheduled for today.
+          {t("dashboard.noCustomers")}
         </section>
       ) : (
         <section className="grid gap-4">
@@ -112,7 +120,9 @@ export function DashboardClient({
                   <div className="space-y-1">
                     <p className="text-lg font-semibold">{customer.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {customer.sapCode ? `SAP ${customer.sapCode}` : "SAP --"}
+                      {customer.sapCode
+                        ? t("common.sapLabel", { code: customer.sapCode })
+                        : t("common.sapPlaceholder")}
                     </p>
                   </div>
                   <Button
@@ -120,34 +130,42 @@ export function DashboardClient({
                     disabled={customer.hasSaleToday}
                     onClick={() => setActiveCustomer(customer)}
                   >
-                    {customer.hasSaleToday ? "Sale recorded" : "+ Add Sale"}
+                    {customer.hasSaleToday
+                      ? t("dashboard.saleRecorded")
+                      : t("dashboard.addSale")}
                   </Button>
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-2xl border bg-background/70 p-3">
                     <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Monthly target
+                      {t("dashboard.monthlyTarget")}
                     </p>
                     <p className="text-base font-semibold">
-                      {formatNumber(customer.targetTotal)} outer
+                      {formatNumber(customer.targetTotal, intlLocale)}{" "}
+                      {t("common.outerUnit")}
                     </p>
                   </div>
                   <div className="rounded-2xl border bg-background/70 p-3">
                     <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Achieved
+                      {t("dashboard.achieved")}
                     </p>
                     <p className="text-base font-semibold">
-                      {formatNumber(customer.achievedQuantity)} outer
+                      {formatNumber(customer.achievedQuantity, intlLocale)}{" "}
+                      {t("common.outerUnit")}
                     </p>
                   </div>
                   {pricingEnabled && (
                     <div className="rounded-2xl border bg-background/70 p-3">
                       <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                        Monetary total
+                        {t("dashboard.monetaryTotal")}
                       </p>
                       <p className="text-base font-semibold">
-                        {formatCurrency(customer.achievedAmount, currency)}
+                        {formatCurrency(
+                          customer.achievedAmount,
+                          currency,
+                          intlLocale,
+                        )}
                       </p>
                     </div>
                   )}
@@ -155,7 +173,7 @@ export function DashboardClient({
 
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Progress</span>
+                    <span>{t("dashboard.progress")}</span>
                     <span>{progress}%</span>
                   </div>
                   <div className="mt-2 h-2 w-full rounded-full bg-muted">

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/components/i18n-provider";
 
 type LogoutButtonProps = Pick<ButtonProps, "className" | "size" | "variant"> & {
   label?: string;
@@ -12,9 +13,11 @@ export function LogoutButton({
   className,
   size,
   variant,
-  label = "Sign out",
+  label,
 }: LogoutButtonProps) {
   const router = useRouter();
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("auth.actions.signOut");
 
   const logout = async () => {
     const supabase = createClient();
@@ -29,7 +32,7 @@ export function LogoutButton({
       size={size}
       variant={variant}
     >
-      {label}
+      {resolvedLabel}
     </Button>
   );
 }

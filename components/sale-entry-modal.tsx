@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import type { DashboardCustomer, ProductOption } from "./dashboard-client";
+import { useI18n } from "@/components/i18n-provider";
 
 type SaleItemDraft = {
   id: string;
@@ -37,6 +38,7 @@ export function SaleEntryModal({
   onOpenChange,
   onSaleSaved,
 }: SaleEntryModalProps) {
+  const { t, intlLocale } = useI18n();
   const [items, setItems] = useState<SaleItemDraft[]>([createItem()]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,7 +79,7 @@ export function SaleEntryModal({
 
   const handleSubmit = async () => {
     if (summary.validItems.length === 0) {
-      setError("Select at least one product and quantity.");
+      setError(t("saleEntry.errors.missingItems"));
       return;
     }
 
@@ -99,8 +101,10 @@ export function SaleEntryModal({
       });
 
       if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Unable to record sale.");
+        if (response.status === 409) {
+          throw new Error(t("saleEntry.errors.alreadyRecorded"));
+        }
+        throw new Error(t("saleEntry.errors.saveFailed"));
       }
 
       onSaleSaved();
@@ -108,7 +112,7 @@ export function SaleEntryModal({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Unable to record sale.",
+          : t("saleEntry.errors.saveFailed"),
       );
       setIsSubmitting(false);
     }
@@ -123,22 +127,24 @@ export function SaleEntryModal({
       <button
         className="absolute inset-0 cursor-default"
         onClick={() => onOpenChange(false)}
-        aria-label="Close"
+        aria-label={t("common.close")}
       />
       <div className="relative w-full max-w-xl rounded-3xl border bg-background p-6 shadow-xl">
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            Add sale
+            {t("saleEntry.title")}
           </p>
           <h2 className="text-xl font-semibold">{customer.name}</h2>
           <p className="text-xs text-muted-foreground">
-            {customer.sapCode ? `SAP ${customer.sapCode}` : "SAP --"}
+            {customer.sapCode
+              ? t("common.sapLabel", { code: customer.sapCode })
+              : t("common.sapPlaceholder")}
           </p>
         </div>
 
         {products.length === 0 ? (
           <div className="mt-6 rounded-2xl border bg-muted/40 p-4 text-sm text-muted-foreground">
-            No products available. Add products before recording sales.
+            {t("saleEntry.noProducts")}
           </div>
         ) : (
           <div className="mt-6 space-y-4">
@@ -151,7 +157,7 @@ export function SaleEntryModal({
                 >
                   <div className="flex min-w-[180px] flex-1 flex-col gap-2">
                     <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                      Product
+                      {t("saleEntry.fields.product")}
                     </label>
                     <select
                       value={item.productId}
@@ -165,7 +171,9 @@ export function SaleEntryModal({
                       }}
                       className="h-10 rounded-md border border-input bg-background px-3 text-sm"
                     >
-                      <option value="">Select product</option>
+                      <option value="">
+                        {t("saleEntry.placeholders.selectProduct")}
+                      </option>
                       {products.map((productOption) => (
                         <option key={productOption.id} value={productOption.id}>
                           {productOption.name}
@@ -178,7 +186,7 @@ export function SaleEntryModal({
                   </div>
                   <div className="flex w-[120px] flex-col gap-2">
                     <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                      Quantity
+                      {t("saleEntry.fields.quantity")}
                     </label>
                     <Input
                       type="number"
@@ -196,13 +204,19 @@ export function SaleEntryModal({
                     />
                   </div>
                   <div className="flex flex-1 flex-col gap-1 text-xs text-muted-foreground">
-                    <span className="uppercase tracking-[0.2em]">Price</span>
+                    <span className="uppercase tracking-[0.2em]">
+                      {t("saleEntry.fields.price")}
+                    </span>
                     <span className="text-sm font-semibold text-foreground">
                       {product?.unitPrice
-                        ? formatCurrency(product.unitPrice, currency)
+                        ? formatCurrency(
+                            product.unitPrice,
+                            currency,
+                            intlLocale,
+                          )
                         : pricingEnabled
-                          ? "--"
-                          : "Optional"}
+                          ? t("common.notAvailable")
+                          : t("common.optional")}
                     </span>
                   </div>
                   {items.length > 1 && (
@@ -217,7 +231,7 @@ export function SaleEntryModal({
                         setItems(nextItems);
                       }}
                     >
-                      Remove
+                      {t("saleEntry.buttons.remove")}
                     </Button>
                   )}
                 </div>
@@ -231,18 +245,20 @@ export function SaleEntryModal({
                 size="sm"
                 onClick={() => setItems([...items, createItem()])}
               >
-                + Add product
+                {t("saleEntry.buttons.addProduct")}
               </Button>
               <div className="rounded-2xl border bg-background/70 px-4 py-3 text-xs">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                  Summary
+                  {t("saleEntry.summary.title")}
                 </p>
                 <p className="text-sm font-semibold">
-                  {formatNumber(summary.totalQuantity)} outer
+                  {t("saleEntry.summary.totalOuter", {
+                    count: formatNumber(summary.totalQuantity, intlLocale),
+                  })}
                 </p>
                 {pricingEnabled && summary.hasAmount && (
                   <p className="text-xs text-muted-foreground">
-                    {formatCurrency(summary.totalAmount, currency)}
+                    {formatCurrency(summary.totalAmount, currency, intlLocale)}
                   </p>
                 )}
               </div>
@@ -258,14 +274,16 @@ export function SaleEntryModal({
             variant="ghost"
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {t("saleEntry.buttons.cancel")}
           </Button>
           <Button
             type="button"
             disabled={products.length === 0 || isSubmitting}
             onClick={handleSubmit}
           >
-            {isSubmitting ? "Saving..." : "Save sale"}
+            {isSubmitting
+              ? t("saleEntry.buttons.saving")
+              : t("saleEntry.buttons.save")}
           </Button>
         </div>
       </div>

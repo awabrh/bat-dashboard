@@ -5,6 +5,8 @@ import { AppNav } from "@/components/app-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { requireUser } from "@/lib/supabase/auth";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { getI18n } from "@/lib/i18n/server";
 
 type AppLayoutProps = {
   children: React.ReactNode;
@@ -20,6 +22,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
 async function AppLayoutShell({ children }: AppLayoutProps) {
   const { user } = await requireUser();
+  const { t } = await getI18n();
 
   return (
     <div className="min-h-screen">
@@ -29,10 +32,7 @@ async function AppLayoutShell({ children }: AppLayoutProps) {
             <BatLogo />
             <div className="leading-tight">
               <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-muted-foreground">
-                Hadaf Incentive Program
-              </p>
-              <p className="text-sm font-semibold" dir="rtl" lang="ar">
-                برنامج هدف للحوافز
+                {t("brand.programName")}
               </p>
             </div>
           </Link>
@@ -40,10 +40,11 @@ async function AppLayoutShell({ children }: AppLayoutProps) {
           <div className="flex items-center gap-3">
             <div className="hidden text-right text-xs sm:block">
               <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                Signed in
+                {t("common.signedIn")}
               </p>
               <p className="font-semibold">{user.email}</p>
             </div>
+            <LocaleSwitcher />
             <LogoutButton size="sm" variant="ghost" />
           </div>
         </div>

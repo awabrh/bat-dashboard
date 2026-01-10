@@ -1,0 +1,48 @@
+"use client";
+
+import { createContext, useContext, useMemo } from "react";
+import type { Locale } from "@/lib/i18n/config";
+import { getLocaleConfig } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/types";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
+
+type I18nContextValue = {
+  locale: Locale;
+  dir: "ltr" | "rtl";
+  intlLocale: string;
+  t: Translator;
+};
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+export function I18nProvider({
+  locale,
+  dictionary,
+  children,
+}: {
+  locale: Locale;
+  dictionary: Dictionary;
+  children: React.ReactNode;
+}) {
+  const config = getLocaleConfig(locale);
+  const t = useMemo(() => createTranslator(dictionary), [dictionary]);
+  const value = useMemo(
+    () => ({
+      locale,
+      dir: config.dir,
+      intlLocale: config.locale,
+      t,
+    }),
+    [locale, config.dir, config.locale, t],
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  const context = useContext(I18nContext);
+  if (!context) {
+    throw new Error("useI18n must be used within I18nProvider");
+  }
+  return context;
+}

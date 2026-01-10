@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/components/i18n-provider";
+import { formatList } from "@/lib/format";
+import { formatWeekday } from "@/lib/dates";
 import {
   CustomerFormModal,
   type CustomerRecord,
@@ -19,27 +22,8 @@ type CustomersClientProps = {
   schedules: ScheduleEntry[];
 };
 
-const weekdayLabels = [
-  "Sun",
-  "Mon",
-  "Tue",
-  "Wed",
-  "Thu",
-  "Fri",
-  "Sat",
-];
-
-const weekdayLabelsAr = [
-  "الأحد",
-  "الإثنين",
-  "الثلاثاء",
-  "الأربعاء",
-  "الخميس",
-  "الجمعة",
-  "السبت",
-];
-
 export function CustomersClient({ customers, schedules }: CustomersClientProps) {
+  const { t, intlLocale } = useI18n();
   const [list, setList] = useState(customers);
   const [scheduleByCustomer, setScheduleByCustomer] = useState(() => {
     const map = new Map<string, number[]>();
@@ -96,22 +80,19 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
     });
   }, [list, search, sortKey, sortDir]);
 
-  const formatSchedule = (days: number[]) =>
-    days
+  const formatSchedule = (days: number[]) => {
+    const labels = days
       .slice()
       .sort((a, b) => a - b)
-      .map((day) => weekdayLabels[day])
-      .join(", ");
+      .map((day) => formatWeekday(day, intlLocale, "short"))
+      .filter(Boolean);
 
-  const formatScheduleAr = (days: number[]) =>
-    days
-      .slice()
-      .sort((a, b) => a - b)
-      .map((day) => weekdayLabelsAr[day])
-      .join("، ");
+    if (labels.length === 0) return t("common.notAvailable");
+    return formatList(labels, intlLocale);
+  };
 
   const handleDelete = async (customerId: string) => {
-    if (!confirm("Delete this customer? This cannot be undone.")) return;
+    if (!confirm(t("customers.confirmDelete"))) return;
     setDeletingId(customerId);
     setError(null);
     try {
@@ -119,8 +100,7 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
         method: "DELETE",
       });
       if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Unable to delete customer.");
+        throw new Error(t("customers.errors.deleteFailed"));
       }
       setList((prev) => prev.filter((entry) => entry.id !== customerId));
       setScheduleByCustomer((prev) => {
@@ -132,7 +112,7 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
       setError(
         deleteError instanceof Error
           ? deleteError.message
-          : "Unable to delete customer.",
+          : t("customers.errors.deleteFailed"),
       );
     } finally {
       setDeletingId(null);
@@ -145,11 +125,13 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Customers
+              {t("customers.title")}
             </p>
-            <h1 className="text-3xl font-semibold">Customer Directory</h1>
-            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
-              إدارة العملاء والاطلاع على الزيارات المجدولة.
+            <h1 className="text-3xl font-semibold">
+              {t("customers.subtitle")}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {t("customers.description")}
             </p>
           </div>
           <Button
@@ -157,12 +139,12 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
               setModalState({ open: true, mode: "create", customer: null })
             }
           >
-            + Add customer
+            {t("customers.addCustomer")}
           </Button>
         </div>
         <div className="mt-6 grid gap-3 md:grid-cols-[1.5fr_1fr_auto] md:items-center">
           <Input
-            placeholder="Search by name or SAP"
+            placeholder={t("customers.searchPlaceholder")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -176,10 +158,10 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
               }
               className="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm"
             >
-              <option value="name">Sort by name</option>
-              <option value="sap">Sort by SAP</option>
-              <option value="rep">Sort by representative</option>
-              <option value="status">Sort by status</option>
+              <option value="name">{t("customers.sort.name")}</option>
+              <option value="sap">{t("customers.sort.sap")}</option>
+              <option value="rep">{t("customers.sort.rep")}</option>
+              <option value="status">{t("customers.sort.status")}</option>
             </select>
             <Button
               type="button"
@@ -188,7 +170,9 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
                 setSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
               }
             >
-              {sortDir === "asc" ? "A-Z" : "Z-A"}
+              {sortDir === "asc"
+                ? t("customers.sort.asc")
+                : t("customers.sort.desc")}
             </Button>
           </div>
         </div>
@@ -202,7 +186,7 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
 
       {filtered.length === 0 ? (
         <section className="rounded-3xl border bg-card/70 p-6 text-center text-sm text-muted-foreground">
-          No customers found.
+          {t("customers.noCustomers")}
         </section>
       ) : (
         <section className="grid gap-4 lg:grid-cols-2">
@@ -217,42 +201,47 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
                   <div className="space-y-1">
                     <p className="text-lg font-semibold">{customer.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {customer.sapCode ? `SAP ${customer.sapCode}` : "SAP --"}
+                      {customer.sapCode
+                        ? t("common.sapLabel", { code: customer.sapCode })
+                        : t("common.sapPlaceholder")}
                     </p>
                   </div>
                   <span className="rounded-full border px-3 py-1 text-xs font-semibold">
-                    {customer.isActive ? "Active" : "Inactive"}
+                    {customer.isActive
+                      ? t("customers.status.active")
+                      : t("customers.status.inactive")}
                   </span>
                 </div>
 
                 <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-2xl border bg-background/70 p-3">
                     <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      Representative
+                      {t("customers.labels.representative")}
                     </p>
                     <p className="font-semibold">
-                      {customer.representativeName ?? "--"}
+                      {customer.representativeName ??
+                        t("common.notAvailable")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {customer.representativePhone ?? "--"}
+                      {customer.representativePhone ??
+                        t("common.notAvailable")}
                     </p>
                   </div>
                   <div className="rounded-2xl border bg-background/70 p-3">
                     <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      Visit days
+                      {t("customers.labels.visitDays")}
                     </p>
                     <p className="font-semibold">
-                      {days.length ? formatSchedule(days) : "--"}
-                    </p>
-                    <p className="text-xs text-muted-foreground" dir="rtl" lang="ar">
-                      {days.length ? formatScheduleAr(days) : "--"}
+                      {formatSchedule(days)}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/customers/${customer.id}`}>View details</Link>
+                    <Link href={`/customers/${customer.id}`}>
+                      {t("customers.actions.viewDetails")}
+                    </Link>
                   </Button>
                   <Button
                     variant="ghost"
@@ -265,7 +254,7 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
                       })
                     }
                   >
-                    Edit
+                    {t("customers.actions.edit")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -273,7 +262,9 @@ export function CustomersClient({ customers, schedules }: CustomersClientProps) 
                     disabled={deletingId === customer.id}
                     onClick={() => handleDelete(customer.id)}
                   >
-                    {deletingId === customer.id ? "Deleting..." : "Delete"}
+                    {deletingId === customer.id
+                      ? t("customers.actions.deleting")
+                      : t("customers.actions.delete")}
                   </Button>
                 </div>
               </div>

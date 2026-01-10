@@ -1,9 +1,11 @@
 import { DashboardClient } from "@/components/dashboard-client";
 import { createClient } from "@/lib/supabase/server";
-import { getRiyadhDateInfo } from "@/lib/dates";
+import { formatDateLong, getRiyadhDateInfo } from "@/lib/dates";
 import { redirect } from "next/navigation";
+import { getI18n } from "@/lib/i18n/server";
 
 export default async function DashboardPage() {
+  const { t, intlLocale } = await getI18n();
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
@@ -12,12 +14,7 @@ export default async function DashboardPage() {
   }
 
   const { date, todayIso, monthStartIso, weekday } = getRiyadhDateInfo();
-  const dateLabel = new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(date);
+  const dateLabel = formatDateLong(date, intlLocale);
 
   const { data: customers, error: customersError } = await supabase
     .from("customers")
@@ -115,7 +112,7 @@ export default async function DashboardPage() {
 
   const errorMessage =
     scheduleError || customersError
-      ? "Some dashboard data could not be loaded. Verify the Supabase tables."
+      ? t("errors.dashboardLoad")
       : null;
 
   return (

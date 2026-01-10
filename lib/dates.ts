@@ -33,3 +33,22 @@ export function formatDateShort(value: string, locale = "en-GB") {
     year: "numeric",
   }).format(date);
 }
+
+export function formatDateLong(value: Date, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(value);
+}
+
+export function formatWeekday(
+  dayIndex: number,
+  locale = "en-GB",
+  length: "short" | "long" = "short",
+) {
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 6) return "";
+  const baseDate = new Date(Date.UTC(2023, 0, 1 + dayIndex));
+  return new Intl.DateTimeFormat(locale, { weekday: length }).format(baseDate);
+}

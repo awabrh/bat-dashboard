@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { CustomerTargetsModal } from "@/components/customer-targets-modal";
 import { createClient } from "@/lib/supabase/server";
-import { getRiyadhDateInfo, formatDateShort } from "@/lib/dates";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatDateShort, formatWeekday, getRiyadhDateInfo } from "@/lib/dates";
+import { formatCurrency, formatList, formatNumber } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 
 type CustomerDetailPageProps = {
   params: {
@@ -14,6 +16,8 @@ type CustomerDetailPageProps = {
 export default async function CustomerDetailPage({
   params,
 }: CustomerDetailPageProps) {
+  const { t, intlLocale } = await getI18n();
+
   type SaleItem = {
     sale_id: string;
     product_id: string;
@@ -29,7 +33,7 @@ export default async function CustomerDetailPage({
     redirect("/auth/login");
   }
 
-  const customerId = params.customerId;
+  const customerId = (await params).customerId;
   const { data: customer, error: customerError } = await supabase
     .from("customers")
     .select(
@@ -64,9 +68,9 @@ export default async function CustomerDetailPage({
 
   const { data: productTargets } = target
     ? await supabase
-        .from("customer_product_targets")
-        .select("product_id, target_quantity, reward_amount, reward_type")
-        .eq("customer_target_id", target.id)
+      .from("customer_product_targets")
+      .select("product_id, target_quantity, reward_amount, reward_type")
+      .eq("customer_target_id", target.id)
     : { data: [] };
 
   const { data: progress } = await supabase
@@ -87,14 +91,14 @@ export default async function CustomerDetailPage({
   const saleIds = (sales ?? []).map((sale) => sale.id);
   const { data: saleItems } = saleIds.length
     ? await supabase
-        .from("sale_items")
-        .select("sale_id, product_id, quantity, unit_price, total_price")
-        .in("sale_id", saleIds)
+      .from("sale_items")
+      .select("sale_id, product_id, quantity, unit_price, total_price")
+      .in("sale_id", saleIds)
     : { data: [] };
 
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, currency")
+    .select("id, name, sku, currency")
     .order("name");
 
   const productMap = new Map(
@@ -109,38 +113,14 @@ export default async function CustomerDetailPage({
   });
 
   const days = (schedule ?? []).map((entry) => entry.day_of_week);
-  const weekdayLabels = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ];
-  const weekdayLabelsAr = [
-    "الأحد",
-    "الإثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-    "الجمعة",
-    "السبت",
-  ];
-  const scheduleLabel = days.length
-    ? days
-        .slice()
-        .sort((a, b) => a - b)
-        .map((entry) => weekdayLabels[entry])
-        .join(", ")
-    : "--";
-  const scheduleLabelAr = days.length
-    ? days
-        .slice()
-        .sort((a, b) => a - b)
-        .map((entry) => weekdayLabelsAr[entry])
-        .join("، ")
-    : "--";
+  const scheduleLabels = days
+    .slice()
+    .sort((a, b) => a - b)
+    .map((entry) => formatWeekday(entry, intlLocale, "short"))
+    .filter(Boolean);
+  const scheduleLabel = scheduleLabels.length
+    ? formatList(scheduleLabels, intlLocale)
+    : t("common.notAvailable");
 
   const quantityTarget = target?.total_outer_target ?? null;
   const achievedQuantity = progressEntry?.total_quantity ?? 0;
@@ -149,8 +129,19 @@ export default async function CustomerDetailPage({
     quantityTarget && quantityTarget > 0
       ? Math.min(100, Math.round((achievedQuantity / quantityTarget) * 100))
       : 0;
-  const formatRewardType = (value?: string | null) =>
-    value ? value.replace(/_/g, " ") : "fixed";
+  const formatRewardType = (value?: string | null) => {
+    switch (value) {
+      case "percentage":
+        return t("targets.rewardTypes.percentage");
+      case "per_unit":
+        return t("targets.rewardTypes.perUnit");
+      case "tiered":
+        return t("targets.rewardTypes.tiered");
+      case "fixed":
+      default:
+        return t("targets.rewardTypes.fixed");
+    }
+  };
 
   const currency =
     products?.find((product) => product.currency)?.currency ?? "SAR";
@@ -167,10 +158,12 @@ export default async function CustomerDetailPage({
           className="flex items-center gap-2 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to customers
+          {t("customerDetails.backToCustomers")}
         </Link>
         <span className="rounded-full border px-3 py-1 text-xs font-semibold">
-          {customer.is_active ? "Active" : "Inactive"}
+          {customer.is_active
+            ? t("customers.status.active")
+            : t("customers.status.inactive")}
         </span>
       </div>
 
@@ -178,50 +171,52 @@ export default async function CustomerDetailPage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Customer details
+              {t("customerDetails.sections.details")}
             </p>
             <h1 className="text-3xl font-semibold">{customer.name}</h1>
             <p className="text-sm text-muted-foreground">
-              {customer.sap_code ? `SAP ${customer.sap_code}` : "SAP --"}
+              {customer.sap_code
+                ? t("common.sapLabel", { code: customer.sap_code })
+                : t("common.sapPlaceholder")}
             </p>
           </div>
           <div className="rounded-2xl border bg-background/70 px-4 py-3 text-xs">
             <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              Visit days
+              {t("customerDetails.labels.visitDays")}
             </p>
             <p className="text-sm font-semibold">{scheduleLabel}</p>
-            <p className="text-xs text-muted-foreground" dir="rtl" lang="ar">
-              {scheduleLabelAr}
-            </p>
           </div>
         </div>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="rounded-3xl border bg-card/80 p-6 shadow-sm">
-          <h2 className="text-lg font-semibold">Customer info</h2>
+          <h2 className="text-lg font-semibold">
+            {t("customerDetails.sections.info")}
+          </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border bg-background/70 p-3">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Representative
+                {t("customerDetails.labels.representative")}
               </p>
               <p className="text-base font-semibold">
-                {customer.rep_name ?? "--"}
+                {customer.rep_name ?? t("common.notAvailable")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {customer.rep_phone ?? "--"}
+                {customer.rep_phone ?? t("common.notAvailable")}
               </p>
             </div>
             <div className="rounded-2xl border bg-background/70 p-3">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Current month
+                {t("customerDetails.labels.currentMonth")}
               </p>
               <p className="text-base font-semibold">
-                {formatNumber(achievedQuantity)} outer
+                {formatNumber(achievedQuantity, intlLocale)}{" "}
+                {t("common.outerUnit")}
               </p>
               {pricingEnabled && (
                 <p className="text-xs text-muted-foreground">
-                  {formatCurrency(achievedAmount, currency)}
+                  {formatCurrency(achievedAmount, currency, intlLocale)}
                 </p>
               )}
             </div>
@@ -229,22 +224,60 @@ export default async function CustomerDetailPage({
         </div>
 
         <div className="rounded-3xl border bg-card/80 p-6 shadow-sm">
-          <h2 className="text-lg font-semibold">Targets & progress</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">
+              {t("customerDetails.sections.targetsProgress")}
+            </h2>
+            <CustomerTargetsModal
+              customerId={customer.id}
+              customerName={customer.name}
+              target={
+                target
+                  ? {
+                    totalOuterTarget: target.total_outer_target,
+                    rewardAmount: target.reward_amount,
+                    rewardType: target.reward_type,
+                  }
+                  : null
+              }
+              productTargets={(productTargets ?? []).map((entry) => ({
+                productId: entry.product_id,
+                targetQuantity: entry.target_quantity,
+                rewardAmount: entry.reward_amount,
+                rewardType: entry.reward_type,
+              }))}
+              products={(products ?? []).map((product) => ({
+                id: product.id,
+                name: product.name,
+                sku: product.sku ?? null,
+                currency: product.currency,
+              }))}
+              currency={rewardCurrency}
+            />
+          </div>
           <div className="mt-4 space-y-4">
             <div className="rounded-2xl border bg-background/70 p-3">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Monthly target
+                {t("customerDetails.labels.monthlyTarget")}
               </p>
               <p className="text-base font-semibold">
-                {formatNumber(quantityTarget)} outer
+                {formatNumber(quantityTarget, intlLocale)} {t("common.outerUnit")}
               </p>
               <p className="text-xs text-muted-foreground">
-                Achieved {formatNumber(achievedQuantity)} outer
+                {t("customerDetails.labels.achieved", {
+                  count: formatNumber(achievedQuantity, intlLocale),
+                })}
               </p>
               {target?.reward_amount ? (
                 <p className="text-xs text-muted-foreground">
-                  Reward {formatCurrency(target.reward_amount, rewardCurrency)} •{" "}
-                  {formatRewardType(target.reward_type)}
+                  {t("customerDetails.labels.reward", {
+                    amount: formatCurrency(
+                      target.reward_amount,
+                      rewardCurrency,
+                      intlLocale,
+                    ),
+                    type: formatRewardType(target.reward_type),
+                  })}
                 </p>
               ) : null}
               <div className="mt-3 h-2 w-full rounded-full bg-muted">
@@ -258,21 +291,26 @@ export default async function CustomerDetailPage({
             {pricingEnabled && (
               <div className="rounded-2xl border bg-background/70 p-3">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                  Monetary progress
+                  {t("customerDetails.labels.monetaryProgress")}
                 </p>
                 <p className="text-base font-semibold">
-                  {formatCurrency(achievedAmount, currency)}
+                  {formatCurrency(achievedAmount, currency, intlLocale)}
                 </p>
               </div>
             )}
 
             <div className="rounded-2xl border bg-background/70 p-3">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Month pace
+                {t("customerDetails.labels.monthPace")}
               </p>
-              <p className="text-base font-semibold">{timeProgress}%</p>
+              <p className="text-base font-semibold">
+                {formatNumber(timeProgress, intlLocale)}%
+              </p>
               <p className="text-xs text-muted-foreground">
-                Day {day} of {daysInMonth}
+                {t("customerDetails.labels.dayOfMonth", {
+                  day: formatNumber(day, intlLocale),
+                  total: formatNumber(daysInMonth, intlLocale),
+                })}
               </p>
               <div className="mt-3 h-2 w-full rounded-full bg-muted">
                 <div
@@ -286,7 +324,9 @@ export default async function CustomerDetailPage({
       </section>
 
       <section className="rounded-3xl border bg-card/80 p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Per-product targets</h2>
+        <h2 className="text-lg font-semibold">
+          {t("customerDetails.sections.perProductTargets")}
+        </h2>
         {productTargets && productTargets.length > 0 ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {productTargets.map((targetEntry) => {
@@ -297,15 +337,26 @@ export default async function CustomerDetailPage({
                   className="rounded-2xl border bg-background/70 p-3"
                 >
                   <p className="text-sm font-semibold">
-                    {product?.name ?? "Product"}
+                    {product?.name ?? t("common.productFallback")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Target {formatNumber(targetEntry.target_quantity)} outer
+                    {t("customerDetails.labels.target", {
+                      count: formatNumber(
+                        targetEntry.target_quantity,
+                        intlLocale,
+                      ),
+                    })}
                   </p>
                   {targetEntry.reward_amount ? (
                     <p className="text-xs text-muted-foreground">
-                      Reward {formatCurrency(targetEntry.reward_amount, currency)} •{" "}
-                      {formatRewardType(targetEntry.reward_type)}
+                      {t("customerDetails.labels.reward", {
+                        amount: formatCurrency(
+                          targetEntry.reward_amount,
+                          currency,
+                          intlLocale,
+                        ),
+                        type: formatRewardType(targetEntry.reward_type),
+                      })}
                     </p>
                   ) : null}
                 </div>
@@ -314,13 +365,15 @@ export default async function CustomerDetailPage({
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
-            No per-product targets set for this month.
+            {t("customerDetails.empty.noProductTargets")}
           </p>
         )}
       </section>
 
       <section className="rounded-3xl border bg-card/80 p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Sales history</h2>
+        <h2 className="text-lg font-semibold">
+          {t("customerDetails.sections.salesHistory")}
+        </h2>
         {sales && sales.length > 0 ? (
           <div className="mt-4 space-y-4">
             {sales.map((sale) => {
@@ -333,14 +386,19 @@ export default async function CustomerDetailPage({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold">
-                        {formatDateShort(sale.sale_date)}
+                        {formatDateShort(sale.sale_date, intlLocale)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatNumber(sale.total_quantity)} outer
+                        {formatNumber(sale.total_quantity, intlLocale)}{" "}
+                        {t("common.outerUnit")}
                       </p>
                       {pricingEnabled && (
                         <p className="text-xs text-muted-foreground">
-                          {formatCurrency(sale.total_amount, currency)}
+                          {formatCurrency(
+                            sale.total_amount,
+                            currency,
+                            intlLocale,
+                          )}
                         </p>
                       )}
                     </div>
@@ -351,9 +409,13 @@ export default async function CustomerDetailPage({
                         key={`${sale.id}-${item.product_id}`}
                         className="flex items-center justify-between rounded-xl border border-dashed px-3 py-2"
                       >
-                        <span>{productMap.get(item.product_id)?.name ?? "Product"}</span>
+                        <span>
+                          {productMap.get(item.product_id)?.name ??
+                            t("common.productFallback")}
+                        </span>
                         <span className="text-xs text-muted-foreground">
-                          {formatNumber(item.quantity)} outer
+                          {formatNumber(item.quantity, intlLocale)}{" "}
+                          {t("common.outerUnit")}
                         </span>
                       </div>
                     ))}
@@ -364,7 +426,7 @@ export default async function CustomerDetailPage({
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
-            No sales recorded yet.
+            {t("customerDetails.empty.noSales")}
           </p>
         )}
       </section>

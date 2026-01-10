@@ -4,18 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n-provider";
 
 const navItems = [
   {
     href: "/dashboard",
-    label: "Dashboard",
-    labelAr: "لوحة التحكم",
+    labelKey: "nav.dashboard",
     icon: Home,
   },
   {
     href: "/customers",
-    label: "Customers",
-    labelAr: "العملاء",
+    labelKey: "nav.customers",
     icon: Users,
   },
 ];
@@ -26,6 +25,7 @@ type MobileNavProps = {
 
 export function MobileNav({ className }: MobileNavProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <div
@@ -39,6 +39,7 @@ export function MobileNav({ className }: MobileNavProps) {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
+          const label = t(item.labelKey);
           return (
             <Link
               key={item.href}
@@ -52,10 +53,7 @@ export function MobileNav({ className }: MobileNavProps) {
             >
               <Icon className="h-4 w-4" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">
-                {item.label}
-              </span>
-              <span className="text-[11px]" dir="rtl" lang="ar">
-                {item.labelAr}
+                {label}
               </span>
             </Link>
           );

@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n-provider";
 
 const navItems = [
   {
     href: "/dashboard",
-    label: "Dashboard",
-    labelAr: "لوحة التحكم",
+    labelKey: "nav.dashboard",
   },
   {
     href: "/customers",
-    label: "Customers",
-    labelAr: "العملاء",
+    labelKey: "nav.customers",
   },
 ];
 
@@ -23,12 +22,14 @@ type AppNavProps = {
 
 export function AppNav({ className }: AppNavProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <nav className={cn("flex items-center gap-3", className)}>
       {navItems.map((item) => {
         const isActive =
           pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const label = t(item.labelKey);
         return (
           <Link
             key={item.href}
@@ -40,14 +41,7 @@ export function AppNav({ className }: AppNavProps) {
                 : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
             )}
           >
-            <span className="block text-[11px]">{item.label}</span>
-            <span
-              className="block text-[11px] font-medium normal-case tracking-normal"
-              dir="rtl"
-              lang="ar"
-            >
-              {item.labelAr}
-            </span>
+            <span className="block text-[11px]">{label}</span>
           </Link>
         );
       })}

@@ -14,11 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useState } from "react";
+import { useI18n } from "@/components/i18n-provider";
 
 export function ForgotPasswordForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -38,7 +40,9 @@ export function ForgotPasswordForm({
       if (error) throw error;
       setSuccess(true);
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(
+        error instanceof Error ? error.message : t("errors.generic"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -49,36 +53,34 @@ export function ForgotPasswordForm({
       {success ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
-              تم إرسال تعليمات إعادة تعيين كلمة المرور.
-            </p>
+            <CardTitle className="text-2xl">
+              {t("auth.forgotPassword.success.title")}
+            </CardTitle>
+            <CardDescription>
+              {t("auth.forgotPassword.success.description")}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
+              {t("auth.forgotPassword.success.message")}
             </p>
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
+            <CardTitle className="text-2xl">
+              {t("auth.forgotPassword.title")}
+            </CardTitle>
             <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
+              {t("auth.forgotPassword.description")}
             </CardDescription>
-            <p className="text-sm text-muted-foreground" dir="rtl" lang="ar">
-              أدخل بريدك الإلكتروني لإرسال رابط إعادة التعيين.
-            </p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleForgotPassword}>
               <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t("auth.forgotPassword.email")}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -90,16 +92,18 @@ export function ForgotPasswordForm({
                 </div>
                 {error && <p className="text-sm text-red-500">{error}</p>}
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send reset email"}
+                  {isLoading
+                    ? t("auth.forgotPassword.button.loading")
+                    : t("auth.forgotPassword.button.idle")}
                 </Button>
               </div>
               <div className="mt-4 text-center text-sm">
-                Already have an account?{" "}
+                {t("auth.forgotPassword.haveAccount")}{" "}
                 <Link
                   href="/auth/login"
                   className="underline underline-offset-4"
                 >
-                  Login
+                  {t("auth.forgotPassword.loginLink")}
                 </Link>
               </div>
             </form>
