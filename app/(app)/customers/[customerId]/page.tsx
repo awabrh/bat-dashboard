@@ -7,11 +7,7 @@ import { formatDateShort, formatWeekday, getRiyadhDateInfo } from "@/lib/dates";
 import { formatCurrency, formatList, formatNumber } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 
-type CustomerDetailPageProps = {
-  params: {
-    customerId: string;
-  };
-};
+type CustomerDetailPageProps = PageProps<"/customers/[customerId]">;
 
 export default async function CustomerDetailPage({
   params,

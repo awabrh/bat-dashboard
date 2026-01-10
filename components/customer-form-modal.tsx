@@ -106,9 +106,16 @@ export function CustomerFormModal({
       return;
     }
 
-    if (mode === "edit" && !customer?.id) {
-      setError(t("customerForm.errors.missingId"));
-      return;
+    let endpoint = "/api/customers";
+    let method: "POST" | "PATCH" = "POST";
+
+    if (mode === "edit") {
+      if (!customer?.id) {
+        setError(t("customerForm.errors.missingId"));
+        return;
+      }
+      endpoint = `/api/customers/${customer.id}`;
+      method = "PATCH";
     }
 
     setIsSubmitting(true);
@@ -125,12 +132,9 @@ export function CustomerFormModal({
       totalOuterTarget: parsedMonthlyTarget,
     };
 
-    const endpoint =
-      mode === "create" ? "/api/customers" : `/api/customers/${customer.id}`;
-
     try {
       const response = await fetch(endpoint, {
-        method: mode === "create" ? "POST" : "PATCH",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });

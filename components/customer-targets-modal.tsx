@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/components/i18n-provider";
+import type { TranslationKey } from "@/lib/i18n/translate";
 
 type TargetSummary = {
   totalOuterTarget: number | null;
@@ -44,7 +45,12 @@ type CustomerTargetsModalProps = {
   currency: string;
 };
 
-const rewardTypeOptions = [
+type RewardTypeOption = {
+  value: string;
+  labelKey: TranslationKey;
+};
+
+const rewardTypeOptions: RewardTypeOption[] = [
   { value: "fixed", labelKey: "targets.rewardTypes.fixed" },
   { value: "percentage", labelKey: "targets.rewardTypes.percentage" },
   { value: "per_unit", labelKey: "targets.rewardTypes.perUnit" },

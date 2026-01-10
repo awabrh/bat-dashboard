@@ -6,6 +6,10 @@
   :root {
     --background: 34 46% 96%;
     --foreground: 210 33% 16%;
+    --font-sans: "Cairo", "Noto Sans Arabic", "Segoe UI", system-ui,
+      sans-serif;
+    --font-display: "Changa", "Cairo", "Noto Sans Arabic", "Segoe UI",
+      system-ui, sans-serif;
     --card: 36 45% 98%;
     --card-foreground: 210 33% 16%;
     --popover: 36 45% 98%;

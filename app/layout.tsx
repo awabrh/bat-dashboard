@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Cairo, Changa } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Suspense } from "react";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -18,20 +17,6 @@ export const metadata: Metadata = {
     "Mobile-first sales tracking and targets for BAT field operations in Riyadh.",
 };
 
-const cairo = Cairo({
-  variable: "--font-sans",
-  display: "swap",
-  subsets: ["latin", "arabic"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const changa = Changa({
-  variable: "--font-display",
-  display: "swap",
-  subsets: ["latin", "arabic"],
-  weight: ["500", "600", "700"],
-});
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -41,9 +26,7 @@ export default function RootLayout({
 
   return (
     <html lang={defaultLocale} dir={defaultDir} suppressHydrationWarning>
-      <body
-        className={`${cairo.variable} ${changa.variable} font-sans antialiased`}
-      >
+      <body className="font-sans antialiased">
         <Suspense fallback={<div className="min-h-screen" />}>
           <I18nShell>{children}</I18nShell>
         </Suspense>

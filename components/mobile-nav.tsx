@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Users } from "lucide-react";
+import { Home, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/lib/i18n/translate";
 import { useI18n } from "@/components/i18n-provider";
 
-const navItems = [
+const navItems: Array<{
+  href: string;
+  labelKey: TranslationKey;
+  icon: LucideIcon;
+}> = [
   {
     href: "/dashboard",
     labelKey: "nav.dashboard",
